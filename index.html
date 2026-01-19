@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>yuhua 教材網 - 自定義單元</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f4f7f6;
+        }
+        .btn { @apply px-4 py-2 rounded-md shadow-sm transition-all duration-200 ease-in-out; }
+        .btn-primary { @apply bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50; }
+        .btn-secondary { @apply bg-gray-200 text-gray-800 hover:bg-gray-300; }
+        .btn-danger { @apply bg-red-500 text-white hover:bg-red-600; }
+        .btn-danger-outline { @apply bg-transparent border border-red-500 text-red-500 hover:bg-red-500 hover:text-white; }
+        .input-field { @apply w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:bg-gray-100; }
+        .card { @apply bg-white p-6 rounded-lg shadow-md; }
+    </style>
+</head>
+<body class="antialiased text-gray-900">
+
+    <div class="container mx-auto max-w-4xl p-4 md:p-8">
+        <header class="mb-6 text-center md:text-left">
+            <h1 class="text-3xl font-bold text-indigo-700">yuhua 教材網</h1>
+            <p id="status-message" class="text-gray-600">正在連接至雲端系統...</p>
+        </header>
+
+        <!-- 登入畫面 -->
+        <div id="login-screen" class="card">
+            <h2 class="text-xl font-semibold mb-4 text-center">使用者登入</h2>
+            <p class="text-gray-700 mb-4">請輸入您的使用者代號（例如：班級、姓名或自訂代號）以存取 yuhua 專屬教材。</p>
+            <div class="space-y-4">
+                <input type="text" id="user-id-input" placeholder="請輸入使用者代號" class="input-field">
+                <button id="login-button" class="btn btn-primary w-full">進入 yuhua 教材系統</button>
+            </div>
+        </div>
+
+        <!-- 主應用程式畫面 -->
+        <div id="app-screen" class="hidden space-y-6">
+            <div class="card bg-indigo-50 border border-indigo-200 flex justify-between items-center">
+                <p class="text-indigo-800">目前使用者：<span id="current-user-display" class="font-bold"></span></p>
+                <button id="logout-button" class="text-sm text-indigo-600 hover:underline">切換使用者/登出</button>
+            </div>
+
+            <!-- 1. 單元管理 -->
+            <div class="card">
+                <div class="mb-4">
+                    <label class="block text-lg font-semibold mb-2">1. 選擇或自訂單元名稱</label>
+                    <div class="flex gap-2 mb-4">
+                        <select id="lesson-select" class="input-field flex-1">
+                            <option value="">-- 請選擇現有單元 --</option>
+                        </select>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-lesson-name" placeholder="輸入新單元名稱（如：第一課、主題一）" class="input-field">
+                        <button id="add-lesson-btn" class="btn btn-secondary whitespace-nowrap">新增單元</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. 課程內容區 -->
+            <div id="lesson-content" class="hidden space-y-6">
+                <div class="flex items-center justify-between">
+                    <h2 id="lesson-title" class="text-2xl font-bold text-gray-800"></h2>
+                    <button id="delete-current-lesson" class="text-sm text-red-500 hover:underline">刪除整個單元</button>
+                </div>
+
+                <div class="flex space-x-2">
+                    <button id="show-display-mode" class="btn btn-primary flex-1">展示模式</button>
+                    <button id="show-input-mode" class="btn btn-secondary flex-1">編輯/輸入模式</button>
+                </div>
+
+                <!-- 3. 輸入模式 -->
+                <div id="input-mode-section" class="card hidden">
+                    <h3 class="text-xl font-semibold mb-4 text-indigo-700">新增教材內容</h3>
+                    <form id="add-link-form" class="space-y-4">
+                        <div>
+                            <label for="category-input" class="block text-sm font-medium text-gray-700 mb-1">資源類別</label>
+                            <input type="text" id="category-input" placeholder="例如：生字筆順、課文朗讀、補充影片" class="input-field" required>
+                        </div>
+                        <div>
+                            <label for="url-input" class="block text-sm font-medium text-gray-700 mb-1">網址連結</label>
+                            <input type="url" id="url-input" placeholder="https://..." class="input-field" required>
+                        </div>
+
+                        <fieldset class="border border-gray-300 p-4 rounded-md">
+                            <legend class="text-sm font-medium text-gray-700 px-2">同步選項 (選填)</legend>
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="copy-to-lesson-select" class="block text-sm font-medium text-gray-700 mb-1">同步到其他單元：</label>
+                                    <select id="copy-to-lesson-select" class="input-field">
+                                        <option value="">-- 不同步 --</option>
+                                    </select>
+                                </div>
+                                <div class="flex items-center">
+                                    <input type="checkbox" id="copy-to-all-checkbox" class="h-4 w-4 text-indigo-600 border-gray-300 rounded focus:ring-indigo-500">
+                                    <label for="copy-to-all-checkbox" class="ml-2 block text-sm text-gray-900">同步到所有現有單元</label>
+                                </div>
+                            </div>
+                        </fieldset>
+
+                        <button type="submit" id="save-link-button" class="btn btn-primary w-full">儲存教材內容</button>
+                    </form>
+                </div>
+
+                <!-- 4. 展示模式 -->
+                <div id="display-mode-section" class="card">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-xl font-semibold">教材資料列表</h3>
+                        <button id="clear-all-button" class="btn btn-danger-outline btn-sm">清空此單元資料</button>
+                    </div>
+                    <ul id="links-list" class="space-y-3">
+                        <li id="no-data-message" class="text-gray-500 text-center py-4">目前尚無教材資料。</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, onSnapshot, setDoc, deleteField, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Firebase 設定
+        const firebaseConfig = {
+            apiKey: "AIzaSyBCXgzXtHjAfvLz_PqhF9gdheSVYAgi5YA",
+            authDomain: "chinese-8bfae.firebaseapp.com",
+            projectId: "chinese-8bfae",
+            storageBucket: "chinese-8bfae.firebasestorage.app",
+            messagingSenderId: "685951531255",
+            appId: "1:685951531255:web:6194c8663fb198e4cafbf2"
+        };
+
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'yuhua-materials-app';
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let currentUserIdString = null;
+        let currentLessonKey = null;
+        let allUserData = {};
+        let unsubscribeUser = null;
+        let isAuthReady = false;
+
+        const statusMessage = document.getElementById('status-message');
+        const loginScreen = document.getElementById('login-screen');
+        const appScreen = document.getElementById('app-screen');
+        const userIdInput = document.getElementById('user-id-input');
+        const loginButton = document.getElementById('login-button');
+        const currentUserDisplay = document.getElementById('current-user-display');
+        const logoutButton = document.getElementById('logout-button');
+        const lessonSelect = document.getElementById('lesson-select');
+        const newLessonNameInput = document.getElementById('new-lesson-name');
+        const addLessonBtn = document.getElementById('add-lesson-btn');
+        const lessonContent = document.getElementById('lesson-content');
+        const lessonTitle = document.getElementById('lesson-title');
+        const linksList = document.getElementById('links-list');
+        const addLinkForm = document.getElementById('add-link-form');
+        const categoryInput = document.getElementById('category-input');
+        const urlInput = document.getElementById('url-input');
+        const saveLinkButton = document.getElementById('save-link-button');
+        const copyToLessonSelect = document.getElementById('copy-to-lesson-select');
+        const copyToAllCheckbox = document.getElementById('copy-to-all-checkbox');
+
+        window.onload = () => {
+            handleAnonymousAuth();
+            setupEventListeners();
+            const savedUserId = sessionStorage.getItem('yuhuaUserId');
+            if (savedUserId) {
+                currentUserIdString = savedUserId;
+                showAppScreen();
+            }
+        };
+
+        function handleAnonymousAuth() {
+            signInAnonymously(auth).catch(err => {
+                statusMessage.textContent = "連線失敗，請重新整理。";
+            });
+
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    isAuthReady = true;
+                    statusMessage.textContent = "yuhua 教材網：系統連線成功";
+                    if (currentUserIdString) loadUserData();
+                }
+            });
+        }
+
+        function setupEventListeners() {
+            loginButton.onclick = () => {
+                const id = userIdInput.value.trim();
+                if (!id) return alert("請輸入您的專屬代號");
+                currentUserIdString = id;
+                sessionStorage.setItem('yuhuaUserId', id);
+                showAppScreen();
+            };
+
+            logoutButton.onclick = () => {
+                if (unsubscribeUser) unsubscribeUser();
+                sessionStorage.removeItem('yuhuaUserId');
+                location.reload();
+            };
+
+            addLessonBtn.onclick = async () => {
+                const name = newLessonNameInput.value.trim();
+                if (!name) return alert("請輸入單元名稱");
+                if (allUserData[name]) return alert("此單元名稱已存在");
+
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'yuhuaMaterials', currentUserIdString);
+                    await setDoc(docRef, { [name]: [] }, { merge: true });
+                    newLessonNameInput.value = '';
+                    currentLessonKey = name;
+                    lessonSelect.value = name;
+                    handleLessonChange();
+                } catch (e) {
+                    alert("新增失敗，請檢查網路連線");
+                }
+            };
+
+            lessonSelect.onchange = handleLessonChange;
+            document.getElementById('show-display-mode').onclick = () => toggleMode('display');
+            document.getElementById('show-input-mode').onclick = () => toggleMode('input');
+            addLinkForm.onsubmit = handleSaveLink;
+
+            document.getElementById('clear-all-button').onclick = async () => {
+                if (!confirm(`確定要清除「${currentLessonKey}」內的所有資料嗎？`)) return;
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'yuhuaMaterials', currentUserIdString);
+                await setDoc(docRef, { [currentLessonKey]: [] }, { merge: true });
+            };
+
+            document.getElementById('delete-current-lesson').onclick = async () => {
+                if (!confirm(`確定要永久刪除「${currentLessonKey}」整個單元嗎？`)) return;
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'yuhuaMaterials', currentUserIdString);
+                await updateDoc(docRef, { [currentLessonKey]: deleteField() });
+                currentLessonKey = null;
+                lessonContent.classList.add('hidden');
+            };
+
+            copyToAllCheckbox.onchange = () => {
+                copyToLessonSelect.disabled = copyToAllCheckbox.checked;
+                if (copyToAllCheckbox.checked) copyToLessonSelect.value = '';
+            };
+        }
+
+        function loadUserData() {
+            if (!isAuthReady || !currentUserIdString) return;
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'yuhuaMaterials', currentUserIdString);
+            
+            unsubscribeUser = onSnapshot(docRef, (snap) => {
+                allUserData = snap.exists() ? snap.data() : {};
+                updateLessonSelectors();
+                if (currentLessonKey && allUserData[currentLessonKey]) {
+                    renderLinks();
+                } else if (currentLessonKey && !allUserData[currentLessonKey]) {
+                    currentLessonKey = null;
+                    lessonContent.classList.add('hidden');
+                }
+            }, (error) => {
+                console.error("Snapshot error:", error);
+            });
+        }
+
+        function updateLessonSelectors() {
+            const keys = Object.keys(allUserData).sort();
+            const currentVal = lessonSelect.value;
+            lessonSelect.innerHTML = '<option value="">-- 請選擇現有單元 --</option>';
+            copyToLessonSelect.innerHTML = '<option value="">-- 不同步 --</option>';
+
+            keys.forEach(key => {
+                lessonSelect.add(new Option(key, key));
+                copyToLessonSelect.add(new Option(key, key));
+            });
+
+            if (keys.includes(currentVal)) lessonSelect.value = currentVal;
+        }
+
+        function handleLessonChange() {
+            currentLessonKey = lessonSelect.value;
+            if (currentLessonKey) {
+                lessonContent.classList.remove('hidden');
+                lessonTitle.textContent = currentLessonKey;
+                renderLinks();
+                toggleMode('display');
+            } else {
+                lessonContent.classList.add('hidden');
+            }
+        }
+
+        async function handleSaveLink(e) {
+            e.preventDefault();
+            const category = categoryInput.value.trim();
+            const url = urlInput.value.trim();
+            if (!category || !url || !currentLessonKey) return;
+
+            saveLinkButton.disabled = true;
+            const newLink = { id: crypto.randomUUID(), category, url };
+            const targets = new Set([currentLessonKey]);
+
+            if (copyToAllCheckbox.checked) {
+                Object.keys(allUserData).forEach(k => targets.add(k));
+            } else if (copyToLessonSelect.value) {
+                targets.add(copyToLessonSelect.value);
+            }
+
+            const updatePayload = {};
+            targets.forEach(t => {
+                const existing = allUserData[t] || [];
+                updatePayload[t] = [...existing, newLink];
+            });
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'yuhuaMaterials', currentUserIdString);
+                await setDoc(docRef, updatePayload, { merge: true });
+                addLinkForm.reset();
+                toggleMode('display');
+            } catch (err) {
+                alert("儲存失敗，請檢查網路。");
+            } finally {
+                saveLinkButton.disabled = false;
+            }
+        }
+
+        async function deleteLink(id) {
+            const updated = allUserData[currentLessonKey].filter(l => l.id !== id);
+            const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'yuhuaMaterials', currentUserIdString);
+            await setDoc(docRef, { [currentLessonKey]: updated }, { merge: true });
+        }
+
+        function renderLinks() {
+            linksList.innerHTML = '';
+            const data = allUserData[currentLessonKey] || [];
+            if (data.length === 0) {
+                linksList.innerHTML = '<li class="text-gray-500 text-center py-4">目前尚無教材資料。</li>';
+                return;
+            }
+
+            data.forEach(item => {
+                const li = document.createElement('li');
+                li.className = 'flex items-center justify-between p-3 bg-gray-50 rounded-md border border-gray-200';
+                li.innerHTML = `
+                    <div class="overflow-hidden mr-2">
+                        <span class="font-semibold text-gray-800">${item.category}</span>
+                        <a href="${item.url}" target="_blank" class="block text-sm text-indigo-600 hover:underline truncate">${item.url}</a>
+                    </div>
+                    <button class="btn btn-danger text-xs px-2 py-1 flex-shrink-0">刪除</button>
+                `;
+                li.querySelector('button').onclick = () => deleteLink(item.id);
+                linksList.appendChild(li);
+            });
+        }
+
+        function toggleMode(mode) {
+            const isInput = mode === 'input';
+            document.getElementById('input-mode-section').classList.toggle('hidden', !isInput);
+            document.getElementById('display-mode-section').classList.toggle('hidden', isInput);
+            document.getElementById('show-input-mode').className = isInput ? 'btn btn-primary flex-1' : 'btn btn-secondary flex-1';
+            document.getElementById('show-display-mode').className = isInput ? 'btn btn-secondary flex-1' : 'btn btn-primary flex-1';
+        }
+
+        function showAppScreen() {
+            currentUserDisplay.textContent = currentUserIdString;
+            loginScreen.classList.add('hidden');
+            appScreen.classList.remove('hidden');
+            if (isAuthReady) loadUserData();
+        }
+    </script>
+</body>
+</html>
